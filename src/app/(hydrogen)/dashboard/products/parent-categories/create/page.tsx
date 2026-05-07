@@ -1,0 +1,45 @@
+import PageHeader from '@/app/shared/page-header';
+import { Button } from 'rizzui';
+import { routes } from '@/config/routes';
+import Link from 'next/link';
+import { metaObject } from '@/config/site.config';
+import ParentCategoryForm from '@/app/shared/ecommerce/parent-category/parent-category-form';
+
+export const metadata = {
+  ...metaObject('Create parent category'),
+};
+
+const pageHeader = {
+  title: 'Create parent category',
+  breadcrumb: [
+    {
+      href: routes.pharmacy.dashboard,
+      name: 'Pharmacy',
+    },
+    {
+      href: routes.pharmacy.products.parentCategories,
+      name: 'Parent categories',
+    },
+    {
+      name: 'Create',
+    },
+  ],
+};
+
+export default function CreateParentCategoryPage() {
+  return (
+    <>
+      <PageHeader title={pageHeader.title} breadcrumb={pageHeader.breadcrumb}>
+        <Link
+          href={routes.pharmacy.products.parentCategories}
+          className="mt-4 w-full @lg:mt-0 @lg:w-auto"
+        >
+          <Button as="span" className="w-full @lg:w-auto" variant="outline">
+            Cancel
+          </Button>
+        </Link>
+      </PageHeader>
+      <ParentCategoryForm />
+    </>
+  );
+}

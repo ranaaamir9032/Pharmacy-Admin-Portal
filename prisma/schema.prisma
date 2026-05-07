@@ -1,0 +1,200 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Product Model - Main product table
+model Product {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Summary Section
+  title       String
+  sku         String? @unique
+  type        String
+  description String? @db.Text
+  categories  String?
+
+  // Pricing
+  price       Float
+  costPrice   Float?
+  retailPrice Float
+  salePrice   Float
+
+  // Product Status
+  productStatus      String? // In Stock, Out Of Stock, PreOrder, New Arrival
+
+  // Product Identifiers
+  tradeNumber        String?
+  manufacturerNumber String?
+  brand              String?
+  upcEan             String?
+
+  // Shipping
+  freeShipping          Boolean @default(false)
+  shippingPrice         Float?
+  locationBasedShipping Boolean @default(false)
+
+  // SEO
+  pageTitle      String?
+  metaDescription String? @db.Text
+  metaKeywords   String?
+  productUrl     String?
+
+  // Delivery Event
+  isPurchaseSpecifyDate Boolean @default(false)
+  isLimitDate           Boolean @default(false)
+  dateFieldName         String?
+  availableDate         DateTime?
+  endDate               DateTime?
+
+  // Relations
+  images          ProductImage[]
+  customFields    ProductCustomField[]
+  locationShipping ProductLocationShipping[]
+  variants        ProductVariant[]
+  tags            ProductTag[]
+
+  @@map("products")
+}
+
+// Product Images
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  name      String?
+  size      Int?
+  type      String?
+  createdAt DateTime @default(now())
+
+  @@map("product_images")
+}
+
+// Product Custom Fields
+model ProductCustomField {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label     String?
+  value     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("product_custom_fields")
+}
+
+// Product Location Shipping
+model ProductLocationShipping {
+  id             String   @id @default(cuid())
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name           String?
+  shippingCharge Float?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("product_location_shipping")
+}
+
+// Product Variants
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String?
+  value     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("product_variants")
+}
+
+// Product Tags
+model ProductTag {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tag       String
+  createdAt DateTime @default(now())
+
+  @@unique([productId, tag])
+  @@map("product_tags")
+}
+
+// User Model (for authentication)
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  fullName  String?  @map("full_name")
+  password  String?  // Hashed password
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("users")
+}
+
+// Pharmacy: categories + medicines (one row per product; used by local seed / optional local DB)
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?    @db.Text
+  displayType   String     @default("default") @map("display_type")
+  thumbnailUrl  String?    @map("thumbnail_url")
+  parentId      String?    @map("parent_id")
+  parent        Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      Category[] @relation("CategoryTree")
+  medicines     Medicine[]
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  @@map("categories")
+}
+
+model Medicine {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String?  @db.Text
+  pageTitle    String?   @map("page_title")
+  metaKeywords    String?   @map("meta_keywords")
+  metaDescription String?   @map("meta_description") @db.Text
+  productUrl      String?   @map("product_url")
+  brandName       String?
+  images      Json?     @db.JsonB
+  productType String    @default("medicine") @map("product_type")
+  price       Float
+  costPrice   Float?    @map("cost_price")
+  salePrice   Float?    @map("sale_price")
+  sku         String?  @unique
+  mpn         String?
+  upcEan      String?   @map("upc_ean")
+  strength    String?
+  packSize    String?   @map("pack_size")
+  usedToRelieve Json?   @map("used_to_relieve") @db.JsonB
+  expectedEffect  String?  @map("expected_effect") @db.Text
+  tags            Json?    @db.JsonB
+  isActive             Boolean  @default(true) @map("is_active")
+  requiresPrescription Boolean  @default(false) @map("requires_prescription")
+  status               String    @default("active")
+  availabilityStatus   String    @default("in_stock") @map("availability_status")
+  categoryId           String?   @map("category_id")
+  category             Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@map("medicines")
+}
